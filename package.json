@@ -1,19 +1,56 @@
 {
-  "name": "omp-nan-provider",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@adgarboc/omp-nan-provider",
+  "version": "0.2.0",
+  "description": "NaN Builders (api.nan.builders) model provider for omp (oh-my-pi): generated catalog, live discovery, API-key login and image endpoints",
   "type": "module",
-  "description": "NaN Builders (api.nan.builders) model provider for omp (oh-my-pi)",
-  "license": "MIT",
-  "omp": {
-    "extensions": [
-      "./src/index.ts"
-    ]
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
   },
   "scripts": {
     "generate": "node scripts/generate-models.mjs",
     "test": "node --test test/",
     "smoke": "NAN_API_KEY=${NAN_API_KEY:-sk-dummy} omp models nan -e ./src/index.ts",
     "spike": "node scripts/spike.mjs"
+  },
+  "keywords": [
+    "omp",
+    "oh-my-pi",
+    "pi",
+    "nan",
+    "nan-builders",
+    "provider",
+    "ai"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adgarboc/omp-nan-provider.git"
+  },
+  "homepage": "https://github.com/adgarboc/omp-nan-provider#readme",
+  "bugs": {
+    "url": "https://github.com/adgarboc/omp-nan-provider/issues"
+  },
+  "omp": {
+    "name": "NaN Builders",
+    "description": "NaN Builders provider for omp — API-key login, generated catalog and live model discovery",
+    "extensions": [
+      "./src/index.ts"
+    ]
   }
 }

@@ -14,7 +14,10 @@ Branch: `main` (local repo, no remote yet) · Delivery: local commits · Test ru
 - **S7** — Per-model compat mirrors the reference: `supportsStore: false`, `supportsDeveloperRole: false`, `supportsReasoningEffort: true`, `supportsUsageInStreaming: true`, `maxTokensField: "max_tokens"` (`qwen3.8-max`: `max_completion_tokens`), plus the documented thinking ladder and off-mode (`none-effort` / `lowest-effort`) per model.
 - **S8** — Wire-compat spike: a local echo server captures the exact JSON omp sends to a NaN-shaped endpoint, and the captured payloads are checked for the fields NaN rejects (`store`, `reasoning_details`, assistant content arrays carrying tool calls, empty tool-call ids, unexpected `stream_options`). Findings are recorded in this document.
 - **S9** — `omp models nan -e ./src/index.ts` lists the catalog with a dummy key, proving the extension loads and registers.
-- **S10** — Out of scope for this iteration: `/nan-usage`, `/nan-debug`, image models, nan-media MCP bridge.
+- **S10** — Out of scope for this iteration: `/nan-usage`, `/nan-debug`, nan-media MCP bridge.
+- **S11** — `/login nan` through omp's OAuth callback surface: masked prompt, `sk-` enforcement, `nan_pat_` rejection, validation against `GET /v1/models` before persisting; a stored login outranks `NAN_API_KEY`.
+- **S12** — `flux-2-klein` and `qwen-image-2.1` register on omp's `openai-images` runner (never as chat) and survive live discovery.
+- **S13** — Publishable package: scoped name (`@adgarboc/omp-nan-provider`), exports/types/files/engines, MIT LICENSE, CI test workflow, release workflow with tag/version check and npm provenance.
 
 ## Tasks
 
@@ -23,7 +26,9 @@ Branch: `main` (local repo, no remote yet) · Delivery: local commits · Test ru
 - **T3** — omp extension: provider registration, compat, `fetchDynamicModels`. Status: done.
 - **T4** — Smoke test with `omp models nan -e`. Status: done (14 models listed).
 - **T5** — Wire-compat spike with local echo server; record findings. Status: done (no offenders).
-- **T6** — Unit tests, README, first commit. Status: done.
+- **T6** — Unit tests, README, first commit. Status: done (`de8f0dc`).
+- **T7** — Integrate `/login nan`, image endpoints, and the shared base-URL config module. Status: done.
+- **T8** — Publish metadata, LICENSE, CI + release workflows, README. Status: done (22 tests, 16 registered models).
 
 ## Log
 
@@ -35,3 +40,5 @@ Branch: `main` (local repo, no remote yet) · Delivery: local commits · Test ru
 - **L6** (evidence, spike 2026-12-06): `omp models nan -e ./src/index.ts` lists 14 models. The echo-server spike captured omp's exact payloads for `qwen3.6` (off/high), `glm5.3` (off) and `qwen3.8-max` (high): no `store`, no `developer` role, no reasoning content parts, no empty tool-call ids, no empty `tools` array. `thinking: off` reaches the wire as `reasoning_effort: "none"` (qwen3.6) and `"minimal"` (glm5.3, `lowest-effort`); `qwen3.8-max` uses `max_completion_tokens`. `stream_options.include_usage` is sent and NaN honors it.
 - **L7** (decision, spike): omp auto-detects loopback/private base URLs as a local llama.cpp/vLLM backend and adds `preserve_thinking: true` (not in NaN's schema). The provider pins `qwenPreserveThinking: false` and `replayReasoningContent: false` on every model, so the payload is deterministic and production-safe; the spike re-ran clean after the fix.
 - **L8** (limitation): omp has no `filterModels` equivalent, so a model removed upstream can still appear from the static fallback until the catalog is regenerated. Documented in the README.
+- **L9** (user, verbatim): "integra"
+- **L10** (evidence, 2026-12-06): integrated `/login nan` (key validated against `/v1/models` before storing; `sk-` enforced; `nan_pat_` rejected), `flux-2-klein` and `qwen-image-2.1` on `openai-images`, and publish scaffolding (scoped npm name `@adgarboc/omp-nan-provider` 0.2.0, LICENSE, `ci.yml`, `publish.yml` with provenance). `omp models nan` → 14 chat; `omp models nan --kind all` → 16 (chat + images); offline endpoint down still lists the 14 static chat models; 22 `node --test` cases pass; `npm pack --dry-run` ships 10 files. Package name/scope and repository URL assume the `adgarboc` identity — change both if the remote differs.

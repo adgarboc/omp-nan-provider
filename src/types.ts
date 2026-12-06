@@ -2,6 +2,8 @@
 
 export type Effort = "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
+export type Api = "openai-completions" | "openai-images";
+
 export interface ThinkingConfig {
   mode: "effort";
   efforts: readonly Effort[];
@@ -29,6 +31,8 @@ export interface OpenAiCompat {
 export interface OmpModel {
   id: string;
   name: string;
+  /** Omitted means the provider's chat api (`openai-completions`). */
+  api?: Api;
   reasoning: boolean;
   thinking?: ThinkingConfig;
   input: ("text" | "image")[];
@@ -38,6 +42,24 @@ export interface OmpModel {
   compat?: OpenAiCompat;
 }
 
+/** omp's masked prompt for a paste-a-key login. */
+export interface OAuthPrompt {
+  message: string;
+  placeholder?: string;
+  allowEmpty?: boolean;
+  secret?: boolean;
+}
+
+export interface OAuthController {
+  onProgress?(message: string): void;
+  signal?: AbortSignal;
+  fetch?: typeof fetch;
+}
+
+export interface OAuthLoginCallbacks extends OAuthController {
+  onPrompt(prompt: OAuthPrompt): Promise<string>;
+}
+
 /** The extension API slice this plugin needs. */
 export interface PiApi {
   registerProvider(
@@ -45,9 +67,13 @@ export interface PiApi {
     config: {
       baseUrl: string;
       apiKey: string;
-      api: "openai-completions";
+      api: Api;
       models: OmpModel[];
       fetchDynamicModels?: (apiKey: string | undefined) => Promise<readonly OmpModel[]>;
+      oauth?: {
+        name: string;
+        login(callbacks: OAuthLoginCallbacks): Promise<string>;
+      };
     },
   ): void;
 }

@@ -72,12 +72,16 @@ test("merge: known ids keep generated capabilities", () => {
   assert.deepEqual(merged[0].thinking.efforts, ["minimal", "low", "medium", "high", "xhigh", "max"]);
 });
 
-test("merge: non-chat ids never surface, unknown ids get conservative placeholders", () => {
+test("merge: non-chat ids never surface, image endpoints keep their runner", () => {
   const merged = mergeLiveModels(["flux-2-klein", "brand-new", "qwen3-embedding"]);
-  assert.deepEqual(merged.map((model) => model.id), ["brand-new"]);
-  assert.equal(merged[0].contextWindow, UNKNOWN_MODEL_LIMITS.contextWindow);
-  assert.equal(merged[0].maxTokens, UNKNOWN_MODEL_LIMITS.maxTokens);
-  assert.equal(merged[0].reasoning, false);
+  assert.deepEqual(
+    merged.map((model) => model.id),
+    ["flux-2-klein", "brand-new"],
+  );
+  assert.equal(merged[0].api, "openai-images");
+  assert.equal(merged[1].contextWindow, UNKNOWN_MODEL_LIMITS.contextWindow);
+  assert.equal(merged[1].maxTokens, UNKNOWN_MODEL_LIMITS.maxTokens);
+  assert.equal(merged[1].reasoning, false);
 });
 
 test("static catalog: 14 chat models, no non-chat ids, zero cost, sane limits", () => {

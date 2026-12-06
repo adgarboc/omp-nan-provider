@@ -1,4 +1,5 @@
 import type { OmpModel } from "./types.ts";
+import { NAN_IMAGE_MODELS } from "./images.ts";
 import { NAN_MODELS } from "./models.generated.ts";
 
 /** Live endpoint ids that are not chat models (embedding, rerank, TTS, STT, image, video). */
@@ -18,6 +19,33 @@ export const UNKNOWN_MODEL_LIMITS = { contextWindow: 128_000, maxTokens: 4_096 }
 /** Live /models fetch timeout. Matches the reference plugin's ~3s budget. */
 export const DEFAULT_MODELS_TIMEOUT_MS = 3_000;
 
+/** `{baseUrl}/models` with any trailing slash removed. */
+export function modelsUrl(baseUrl: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}/models`;
+}
+
+/**
+ * Parse a NaN `/v1/models` payload into de-duplicated ids, preserving order.
+ * Throws on a payload that is not a usable model list; the live-discovery
+ * caller catches, the login probe lets the error reject the key.
+ */
+export function parseLiveModelIds(payload: unknown): string[] {
+  const rows = (payload as { data?: unknown } | null)?.data;
+  if (!Array.isArray(rows)) throw new Error("NaN /models response has no data array");
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const id = (row as { id?: unknown } | null)?.id;
+    if (typeof id !== "string") continue;
+    const trimmed = id.trim();
+    if (trimmed.length === 0 || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    ids.push(trimmed);
+  }
+  if (ids.length === 0) throw new Error("NaN /models returned no model ids");
+  return ids;
+}
+
 export interface ListLiveModelsOptions {
   baseUrl: string;
   apiKey?: string;
@@ -34,22 +62,15 @@ export interface ListLiveModelsOptions {
  */
 export async function listLiveModelIds(options: ListLiveModelsOptions): Promise<string[] | undefined> {
   const { baseUrl, apiKey, timeoutMs = DEFAULT_MODELS_TIMEOUT_MS, fetchImpl = fetch } = options;
-  const url = `${baseUrl.replace(/\/+$/, "")}/models`;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetchImpl(url, { headers, signal: controller.signal });
+    const response = await fetchImpl(modelsUrl(baseUrl), { headers, signal: controller.signal });
     if (!response.ok) return undefined;
-    const payload = await response.json();
-    const rows = payload?.data;
-    if (!Array.isArray(rows)) return undefined;
-    const ids = rows
-      .map((row) => (typeof row?.id === "string" ? row.id.trim() : ""))
-      .filter((id) => id.length > 0);
-    return ids.length > 0 ? [...new Set(ids)] : undefined;
+    return parseLiveModelIds(await response.json());
   } catch {
     return undefined;
   } finally {
@@ -76,19 +97,24 @@ function placeholderModel(id: string): OmpModel {
 
 /**
  * Merge live ids over the static catalog: known ids keep their generated
- * capabilities, unknown ids get conservative placeholders, non-chat ids are
- * dropped. Capabilities are never invented.
+ * capabilities, image endpoints keep their `openai-images` runner, unknown ids
+ * get conservative placeholders, other non-chat ids are dropped. Capabilities
+ * are never invented.
  */
 export function mergeLiveModels(
   liveIds: readonly string[],
   staticModels: readonly OmpModel[] = NAN_MODELS,
 ): OmpModel[] {
-  const byId = new Map(staticModels.map((model) => [model.id, model]));
+  const byId = new Map([...staticModels, ...NAN_IMAGE_MODELS].map((model) => [model.id, model]));
   const models: OmpModel[] = [];
   for (const id of liveIds) {
-    if (NON_CHAT_MODEL_IDS[id]) continue;
     const known = byId.get(id);
-    models.push(known ? { ...known } : placeholderModel(id));
+    if (known) {
+      models.push({ ...known });
+      continue;
+    }
+    if (NON_CHAT_MODEL_IDS[id]) continue;
+    models.push(placeholderModel(id));
   }
   return models;
 }

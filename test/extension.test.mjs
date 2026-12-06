@@ -4,8 +4,10 @@ import nanProviderExtension, {
   API_KEY_ENV,
   DEFAULT_BASE_URL,
   PROVIDER_ID,
+  STATIC_MODELS,
   resolveBaseUrl,
 } from "../src/index.ts";
+import { NAN_IMAGE_MODELS } from "../src/images.ts";
 import { NAN_MODELS } from "../src/models.generated.ts";
 
 function fakePi() {
@@ -33,16 +35,33 @@ test("registers the nan provider with omp's declarative config", () => {
   assert.equal(config.baseUrl, DEFAULT_BASE_URL);
   assert.equal(config.apiKey, API_KEY_ENV);
   assert.equal(config.api, "openai-completions");
-  assert.equal(config.models.length, NAN_MODELS.length);
+  assert.equal(config.models.length, NAN_MODELS.length + NAN_IMAGE_MODELS.length);
   assert.equal(typeof config.fetchDynamicModels, "function");
+  assert.equal(config.oauth.name, "NaN Builders");
+  assert.equal(typeof config.oauth.login, "function");
 });
 
-test("fetchDynamicModels: merges live ids and drops non-chat endpoints", async () => {
+test("image endpoints register on openai-images, never as chat", () => {
+  assert.equal(NAN_IMAGE_MODELS.length, 2);
+  for (const model of NAN_IMAGE_MODELS) {
+    assert.equal(model.api, "openai-images");
+    assert.equal(model.reasoning, false);
+    assert.equal(model.thinking, undefined);
+    assert.equal(model.compat, undefined);
+  }
+  const registered = STATIC_MODELS.filter((model) => model.api === "openai-images");
+  assert.deepEqual(
+    registered.map((model) => model.id),
+    ["flux-2-klein", "qwen-image-2.1"],
+  );
+});
+
+test("fetchDynamicModels: merges live ids and keeps image endpoints", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => ({
     ok: true,
     async json() {
-      return { data: [{ id: "qwen3.6" }, { id: "flux-2-klein" }, { id: "brand-new" }] };
+      return { data: [{ id: "qwen3.6" }, { id: "flux-2-klein" }, { id: "brand-new" }, { id: "kokoro" }] };
     },
   });
   try {
@@ -51,8 +70,9 @@ test("fetchDynamicModels: merges live ids and drops non-chat endpoints", async (
     const models = await pi.calls[0].config.fetchDynamicModels("sk-test");
     assert.deepEqual(
       models.map((model) => model.id),
-      ["qwen3.6", "brand-new"],
+      ["qwen3.6", "flux-2-klein", "brand-new"],
     );
+    assert.equal(models[1].api, "openai-images");
   } finally {
     globalThis.fetch = originalFetch;
   }

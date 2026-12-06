@@ -9,12 +9,14 @@ omp already has declarative provider registration, model caching and discovery.
 ## Status
 
 - Verified on **omp 19.4.5** (Linux, Node 26).
-- `omp models nan` registers **14 chat models**.
+- `omp models nan` registers **14 chat models** plus the two `openai-images` endpoints.
+- `/login nan` validates the key against `GET /v1/models` before storing it; a
+  stored login outranks `NAN_API_KEY`.
 - Wire-compat spike (local echo server) found **no payload field known to violate NaN's schema**:
   no `store`, no `developer` role, no reasoning content parts, no empty tool-call ids,
   no empty `tools` array. `stream_options`, `reasoning_effort` and the per-model
   max-token field behave as intended.
-- Not included yet: `/nan-usage`, `/nan-debug`, image models, nan-media MCP bridge.
+- Not included yet: `/nan-usage`, `/nan-debug`, nan-media MCP bridge.
 
 ## Install
 
@@ -25,21 +27,36 @@ export NAN_API_KEY="sk-..."
 omp -e ./src/index.ts
 ```
 
-As a plugin:
+As a local plugin:
 
 ```bash
 omp plugin link ~/work/adgarboc/omp-nan-provider
 ```
 
+Published (after the first release):
+
+```bash
+omp plugin install @adgarboc/omp-nan-provider
+```
+
 Verify:
 
 ```bash
-omp models nan
+omp models nan            # chat models
+omp models nan --kind all # chat + openai-images endpoints
 ```
 
-The plugin reads `NAN_API_KEY` (omp resolves the environment variable named in
-`apiKey`). `NAN_BASE_URL` overrides the endpoint, for tests or a self-hosted
-gateway.
+## Auth
+
+| Method | How |
+| --- | --- |
+| Login | `/login nan` (or `omp login nan`) — validates the key before persisting |
+| Environment | `export NAN_API_KEY="sk-..."` |
+| `models.yml` | `apiKey: NAN_API_KEY` on the `nan` provider |
+
+Inference keys start with `sk-`. Platform tokens (`nan_pat_`) cannot call
+models and are rejected by the login. `NAN_BASE_URL` overrides the endpoint,
+for tests or a self-hosted gateway.
 
 ## What it registers
 
@@ -50,6 +67,9 @@ gateway.
   works offline.
 - **Live discovery** via `fetchDynamicModels` (`GET /v1/models`), 3 s timeout;
   a failure keeps the static catalog.
+- **Image endpoints** `flux-2-klein` and `qwen-image-2.1` on omp's
+  `openai-images` runner (never as chat).
+- **`/login nan`** through omp's OAuth callback surface, with key validation.
 - **NaN gateway compat**: `supportsStore: false`, `supportsDeveloperRole: false`,
   `supportsReasoningEffort: true`, `supportsUsageInStreaming: true`,
   `maxTokensField: max_tokens` (except `qwen3.8-max`), per-model thinking ladders
@@ -59,8 +79,8 @@ gateway.
 Chat models: `deepseek-v4-flash`, `deepseek-v4-pro`, `gemma4`, `glm5.3`,
 `glm5.3-flash`, `hy4`, `hy4-flash`, `kimi-k3.1-pro`, `mimo-v2.6-flash`,
 `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-35b-a3b`, `qwen4-max`.
-Non-chat endpoint ids (embedding, rerank, TTS, STT, image, video) never register
-as chat models.
+Image endpoints: `flux-2-klein`, `qwen-image-2.1`.
+Non-chat endpoint ids (embedding, rerank, TTS, STT, video) never register.
 
 ## Regenerate the catalog
 
@@ -78,6 +98,23 @@ Sources of truth:
 Review the generated diff before committing: a models.dev change should not
 silently move a documented ceiling.
 
+## Publishing
+
+The package name is scoped (`@adgarboc/omp-nan-provider`) because the unscoped
+`omp-nan-provider` is already taken on npm. The npm scope and the
+`repository` URL in `package.json` assume the `adgarboc` GitHub/npm identity;
+change both if the remote differs.
+
+```bash
+npm version patch   # or minor/major
+git push --tags
+gh release create v0.2.0 --generate-notes
+```
+
+The `Publish to npm` workflow verifies the release tag matches
+`package.json.version`, then publishes with `--provenance` (npm trusted
+publishing via OIDC, no long-lived token).
+
 ## Tests and spike
 
 ```bash
@@ -85,6 +122,8 @@ npm test        # node --test, no network
 npm run spike   # local echo server + omp, writes tmp/spike-report.md
 ```
 
+The tests cover the catalog generator invariants, live-model merge, image
+runner registration, login validation and the provider registration shape.
 The spike runs omp against a local OpenAI-compatible server and captures the
 exact JSON bodies. Because omp auto-detects loopback base URLs as a local
 llama.cpp/vLLM backend, the provider pins `qwenPreserveThinking` and
