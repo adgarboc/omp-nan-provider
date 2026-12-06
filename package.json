@@ -21,7 +21,7 @@
   },
   "scripts": {
     "generate": "node scripts/generate-models.mjs",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.mjs",
     "smoke": "NAN_API_KEY=${NAN_API_KEY:-sk-dummy} omp models nan -e ./src/index.ts",
     "spike": "node scripts/spike.mjs"
   },
