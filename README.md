@@ -39,7 +39,7 @@ From GitHub (no npm account needed):
 omp plugin install github:adgarboc/omp-nan-provider
 ```
 
-Published (after the first release):
+Published:
 
 ```bash
 omp plugin install @adgarboc/omp-nan-provider
