@@ -1,0 +1,19 @@
+{
+  "name": "omp-nan-provider",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "NaN Builders (api.nan.builders) model provider for omp (oh-my-pi)",
+  "license": "MIT",
+  "omp": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "generate": "node scripts/generate-models.mjs",
+    "test": "node --test test/",
+    "smoke": "NAN_API_KEY=${NAN_API_KEY:-sk-dummy} omp models nan -e ./src/index.ts",
+    "spike": "node scripts/spike.mjs"
+  }
+}
