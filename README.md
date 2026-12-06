@@ -33,12 +33,6 @@ As a local plugin:
 omp plugin link ~/work/adgarboc/omp-nan-provider
 ```
 
-From GitHub (no npm account needed):
-
-```bash
-omp plugin install github:adgarboc/omp-nan-provider
-```
-
 Published:
 
 ```bash
