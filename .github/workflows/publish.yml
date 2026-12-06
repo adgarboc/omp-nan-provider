@@ -21,4 +21,15 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           [ "v$V" = "${{ github.event.release.tag_name }}" ] || { echo "tag does not match package.json version $V"; exit 1; }
-      - run: npm publish --access public --provenance
+      - name: Check whether this version is already published
+        id: published
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if npm view "@adgarboc/omp-nan-provider@$V" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "Version $V is already on npm; skipping publish."
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.published.outputs.already == 'false'
+        run: npm publish --access public --provenance
