@@ -1,5 +1,7 @@
 # omp-nan-provider
 
+[![npm](https://img.shields.io/npm/v/@adgarboc/omp-nan-provider)](https://www.npmjs.com/package/@adgarboc/omp-nan-provider)
+
 NaN Builders (`api.nan.builders`) model provider for **omp** (oh-my-pi).
 
 A smaller, omp-native port of [`@gtrabanco/pi-nan-provider`](https://github.com/gtrabanco/pi-nan-provider):
