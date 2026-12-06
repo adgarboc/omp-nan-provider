@@ -1,6 +1,6 @@
 {
   "name": "@adgarboc/omp-nan-provider",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "NaN Builders (api.nan.builders) model provider for omp (oh-my-pi): generated catalog, live discovery, API-key login and image endpoints",
   "type": "module",
   "main": "./src/index.ts",
