@@ -11,17 +11,20 @@ omp already has declarative provider registration, model caching and discovery.
 ## Status
 
 - Verified on **omp 19.4.5** (Linux, Node 26).
-- `omp models nan` registers **14 chat models** plus the two `openai-images` endpoints.
+- The generated chat catalog and the two `openai-images` endpoints register at
+  startup; `omp models nan` (or `--kind all`) shows the current list.
 - Live smoke against `api.nan.builders` with the stored `/login nan` credential:
   `qwen3.6` executed a `read` tool call and answered with its output; `deepseek-v4-flash`
   replied. No `NAN_API_KEY` in the environment.
+- `omp usage --provider nan` shows NaN credits and per-model consumption natively,
+  read from `GET /v1/usage`; no quota caps are embedded.
 - `/login nan` validates the key against `GET /v1/models` before storing it; a
   stored login outranks `NAN_API_KEY`.
 - Wire-compat spike (local echo server) found **no payload field known to violate NaN's schema**:
   no `store`, no `developer` role, no reasoning content parts, no empty tool-call ids,
   no empty `tools` array. `stream_options`, `reasoning_effort` and the per-model
   max-token field behave as intended.
-- Not included yet: `/nan-usage`, `/nan-debug`, nan-media MCP bridge.
+- Not included: `/nan-debug`, nan-media MCP bridge.
 
 ## Install
 
@@ -75,17 +78,29 @@ for tests or a self-hosted gateway.
 - **Image endpoints** `flux-2-klein` and `qwen-image-2.1` on omp's
   `openai-images` runner (never as chat).
 - **`/login nan`** through omp's OAuth callback surface, with key validation.
+- **Native usage** through the `usage` provider: credits, billing period and
+  per-model consumption from `GET /v1/usage`.
 - **NaN gateway compat**: `supportsStore: false`, `supportsDeveloperRole: false`,
   `supportsReasoningEffort: true`, `supportsUsageInStreaming: true`,
   `maxTokensField: max_tokens` (except `qwen3.8-max`), per-model thinking ladders
   and off-mode (`none-effort` / `lowest-effort`). NaN does not publish a
   per-token price, so every model reports cost 0.
 
-Chat models: `deepseek-v4-flash`, `deepseek-v4-pro`, `gemma4`, `glm5.3`,
-`glm5.3-flash`, `hy4`, `hy4-flash`, `kimi-k3.1-pro`, `mimo-v2.6-flash`,
-`qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-35b-a3b`, `qwen4-max`.
-Image endpoints: `flux-2-klein`, `qwen-image-2.1`.
-Non-chat endpoint ids (embedding, rerank, TTS, STT, video) never register.
+Run `omp models nan` (or `--kind all`) for the current catalog. Non-chat
+endpoint ids (embedding, rerank, TTS, STT, video) never register.
+
+## Usage
+
+```bash
+omp usage --provider nan
+omp usage --provider nan --json
+```
+
+Credits (allowance, used, remaining, billing period) and the per-model
+breakdown (credits, tokens, requests) come from `GET /v1/usage` with the stored
+`/login nan` credential or `NAN_API_KEY`. omp caches the report in its shared
+database, so the plugin does not hammer the endpoint, and it never embeds quota
+caps: a plan change on NaN's side is reflected by the API, not by stale docs.
 
 ## Regenerate the catalog
 

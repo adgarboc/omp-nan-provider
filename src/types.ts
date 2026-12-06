@@ -60,6 +60,82 @@ export interface OAuthLoginCallbacks extends OAuthController {
   onPrompt(prompt: OAuthPrompt): Promise<string>;
 }
 
+/** Normalized usage surface (omp shows these limits in its own UI). */
+
+export type UsageUnit = "percent" | "tokens" | "requests" | "credits" | "usd" | "minutes" | "bytes" | "unknown";
+
+export interface UsageAmount {
+  used?: number;
+  limit?: number;
+  remaining?: number;
+  usedFraction?: number;
+  remainingFraction?: number;
+  unit: UsageUnit;
+}
+
+export interface UsageScope {
+  provider: string;
+  modelId?: string;
+  windowId?: string;
+  tier?: string;
+}
+
+export interface UsageWindow {
+  id: string;
+  label: string;
+  durationMs?: number;
+  resetsAt?: number;
+  resetLabel?: string;
+}
+
+export interface UsageLimit {
+  id: string;
+  label: string;
+  scope: UsageScope;
+  window?: UsageWindow;
+  amount: UsageAmount;
+  status?: "ok" | "warning" | "exhausted" | "unknown";
+  notes?: string[];
+}
+
+export interface UsageReport {
+  provider: string;
+  fetchedAt: number;
+  limits: UsageLimit[];
+  notes?: string[];
+  metadata?: Record<string, unknown>;
+  raw?: unknown;
+}
+
+export interface UsageCredential {
+  type: "api_key" | "oauth";
+  apiKey?: string;
+  accessToken?: string;
+}
+
+export interface UsageFetchParams {
+  provider: string;
+  credential: UsageCredential;
+  accountKey?: string;
+  baseUrl?: string;
+  signal?: AbortSignal;
+}
+
+export interface UsageFetchContext {
+  fetch: typeof fetch;
+  onRateLimit?(retryAfter: string | null): void;
+  previousReport?: UsageReport;
+}
+
+export interface UsageProvider {
+  id: string;
+  /** Bump when the report shape changes; retires older cached reports. */
+  cacheVersion?: number;
+  fetchUsage(params: UsageFetchParams, ctx: UsageFetchContext): Promise<UsageReport | null>;
+  validatesCredentials?: boolean;
+  retainLastGoodOnFailure?: boolean;
+}
+
 /** The extension API slice this plugin needs. */
 export interface PiApi {
   registerProvider(
@@ -70,6 +146,7 @@ export interface PiApi {
       api: Api;
       models: OmpModel[];
       fetchDynamicModels?: (apiKey: string | undefined) => Promise<readonly OmpModel[]>;
+      usage?: UsageProvider;
       oauth?: {
         name: string;
         login(callbacks: OAuthLoginCallbacks): Promise<string>;

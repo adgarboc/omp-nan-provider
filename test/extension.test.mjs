@@ -39,6 +39,8 @@ test("registers the nan provider with omp's declarative config", () => {
   assert.equal(typeof config.fetchDynamicModels, "function");
   assert.equal(config.oauth.name, "NaN Builders");
   assert.equal(typeof config.oauth.login, "function");
+  assert.equal(config.usage.id, "nan");
+  assert.equal(typeof config.usage.fetchUsage, "function");
 });
 
 test("image endpoints register on openai-images, never as chat", () => {

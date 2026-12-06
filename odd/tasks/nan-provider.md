@@ -18,6 +18,8 @@ Branch: `main` (local repo, no remote yet) · Delivery: local commits · Test ru
 - **S11** — `/login nan` through omp's OAuth callback surface: masked prompt, `sk-` enforcement, `nan_pat_` rejection, validation against `GET /v1/models` before persisting; a stored login outranks `NAN_API_KEY`.
 - **S12** — `flux-2-klein` and `qwen-image-2.1` register on omp's `openai-images` runner (never as chat) and survive live discovery.
 - **S13** — Publishable package: scoped name (`@adgarboc/omp-nan-provider`), exports/types/files/engines, MIT LICENSE, CI test workflow, release workflow with tag/version check and npm provenance.
+- **S14** — Native `usage` provider: credits (allowance/used/remaining, billing period) and per-model consumption from `GET /v1/usage`; no hardcoded quota caps; failures return null and keep the last good report.
+- **S15** — README documents the plugin's contracts, not duplicated catalog data: no hardcoded model list/count, no copied NaN limits or quota tables; point at `omp models nan` and the generator.
 
 ## Tasks
 
@@ -29,6 +31,8 @@ Branch: `main` (local repo, no remote yet) · Delivery: local commits · Test ru
 - **T6** — Unit tests, README, first commit. Status: done (`de8f0dc`).
 - **T7** — Integrate `/login nan`, image endpoints, and the shared base-URL config module. Status: done.
 - **T8** — Publish metadata, LICENSE, CI + release workflows, README. Status: done (22 tests, 16 registered models).
+- **T9** — Native usage provider with mapping tests. Status: done (31 tests).
+- **T10** — README anti-staleness trim + usage section. Status: done.
 
 ## Log
 
@@ -48,3 +52,6 @@ Branch: `main` (local repo, no remote yet) · Delivery: local commits · Test ru
 - **L12** (evidence, 2026-12-06): trusted publishing validated end to end. Release `v0.2.2` published through GitHub Actions with OIDC and a signed provenance statement (`+ @adgarboc/omp-nan-provider@0.2.2`); registry dist-tags `latest: 0.2.2`. A new trusted publisher config must complete its first publish within 2 days, which this release did. Remaining: a live-key smoke against api.nan.builders, then `/nan-usage` and `/nan-debug`.
 
 - **L13** (evidence, 2026-12-06): live smoke passed against `https://api.nan.builders/v1` using the stored `/login nan` credential (no `NAN_API_KEY` in the environment). `qwen3.6` with thinking off executed a `read` tool call and answered with the `package.json` name (`@adgarboc/omp-nan-provider`); `deepseek-v4-flash` replied `hello`. Streaming, tool calling, auth resolution and the compat flags all work on the real gateway.
+
+- **L14** (user, verbatim): "dale" — proceed with the native usage provider and the README trim.
+- **L15** (evidence, 2026-12-06): `omp usage --provider nan` returned the live report: Credits 714.3 / 14K (5.1% used, resets in 27d), per-model credits/tokens/requests (DeepSeek, Kimi, GLM, Qwen, Gemma) and capacity. 31 `node --test` cases pass. README now points at `omp models nan` instead of listing models/counts and documents why the catalog is generated.

@@ -16,6 +16,7 @@ import { NAN_IMAGE_MODELS } from "./images.ts";
 import { loginNan } from "./login.ts";
 import { NAN_MODELS } from "./models.generated.ts";
 import type { OmpModel, PiApi } from "./types.ts";
+import { createNanUsageProvider } from "./usage.ts";
 
 export { API_KEY_ENV, DEFAULT_BASE_URL, PROVIDER_ID, resolveBaseUrl };
 
@@ -40,6 +41,7 @@ export default function nanProviderExtension(pi: PiApi): void {
       name: "NaN Builders",
       login: loginNan,
     },
+    usage: createNanUsageProvider(),
     fetchDynamicModels: async (apiKey: string | undefined): Promise<readonly OmpModel[]> => {
       try {
         const liveIds = await listLiveModelIds({
