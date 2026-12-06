@@ -12,6 +12,9 @@ omp already has declarative provider registration, model caching and discovery.
 
 - Verified on **omp 19.4.5** (Linux, Node 26).
 - `omp models nan` registers **14 chat models** plus the two `openai-images` endpoints.
+- Live smoke against `api.nan.builders` with the stored `/login nan` credential:
+  `qwen3.6` executed a `read` tool call and answered with its output; `deepseek-v4-flash`
+  replied. No `NAN_API_KEY` in the environment.
 - `/login nan` validates the key against `GET /v1/models` before storing it; a
   stored login outranks `NAN_API_KEY`.
 - Wire-compat spike (local echo server) found **no payload field known to violate NaN's schema**:
