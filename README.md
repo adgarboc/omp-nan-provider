@@ -1,6 +1,7 @@
 # omp-nan-provider
 
 [![npm](https://img.shields.io/npm/v/@adgarboc/omp-nan-provider)](https://www.npmjs.com/package/@adgarboc/omp-nan-provider)
+[![omp status](https://omppackages.com/badge/@adgarboc/omp-nan-provider.svg)](https://omppackages.com/packages/@adgarboc/omp-nan-provider)
 
 NaN Builders (`api.nan.builders`) model provider for **omp** (oh-my-pi).
 
